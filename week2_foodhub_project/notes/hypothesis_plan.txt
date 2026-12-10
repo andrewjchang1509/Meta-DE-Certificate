@@ -1,0 +1,151 @@
+FoodHub hypothesis testing plan
+===============================
+
+Objective
+---------
+Identify where recorded orders are concentrated across FoodHub restaurants
+and use fulfillment times and customer ratings to prioritize service
+improvements. Use observed order share to measure demand within the file.
+
+Sources and data coverage
+-------------------------
+The business objective and field definitions come from
+notes/context_objective_data. Coverage counts come from
+data/foodhub_order.csv.
+
+The CSV has 1,898 unique orders from 1,200 customers across 178 restaurant
+names and 14 cuisines. It includes 1,351 weekend orders and 547 weekday
+orders. Fifty restaurants have just one order, and 102 appear in both day
+groups. Only 13 have at least 10 orders in each group. The CSV calls the
+dictionary's cost field cost_of_the_order.
+
+Both timing fields are populated throughout. food_preparation_time measures
+restaurant confirmation to courier pickup, which may include waiting for the
+courier or the handoff. delivery_time measures pickup to drop-off. Their sum
+measures confirmation to drop-off. The extract gives day type and durations
+but includes no calendar dates or clock times.
+
+There are 1,162 numeric ratings, all between 3 and 5, and 736 orders (38.8%)
+marked "Not given." Treat that value as missing for score analyses and use
+it to identify orders without a submitted score.
+
+1. A small group of restaurants accounts for most recorded orders
+----------------------------------------------------------------
+Hypothesis. The 10 highest-volume restaurants account for more than half
+of the orders in the extract. Ten restaurants is a proposed shortlist for
+a first round of outreach. Use the 50% threshold to define "most."
+
+Rationale. If a small group handles most orders, working with those
+partners first could reach many FoodHub customers.
+
+Test and feasibility. The CSV is sufficient for the extract. Rank
+restaurants by unique order count and divide the top 10's combined count
+by 1,898. Also report distinct customers reached and the share for the same
+restaurants in each day group. Resolve cutoff ties with a documented rule.
+A fresh dated extract would be needed to validate whether those partners
+consistently lead across periods.
+
+2. The mix of cuisines ordered shifts between weekdays and weekends
+-----------------------------------------------------------------
+Hypothesis. The distribution of cuisine shares differs by day type.
+
+Rationale. A change in what customers order could inform which restaurant
+partners FoodHub features or coordinates with for each day type.
+
+Test and feasibility. The CSV is sufficient for comparing the order mix.
+Build a cuisine-by-day-type table using order counts and divide each count
+by its day group's total. Report weekend minus weekday percentage-point
+differences. Combine the six cuisines with fewer than 20 total orders in an
+"Other" group for the overall comparison and show their counts separately.
+For inference, estimate uncertainty by resampling customers with all their
+orders attached. Check whether the same patterns appear when restricting
+to restaurants observed in both groups. Restaurant hours, availability,
+and app exposure could also explain differences in order mix.
+
+3. Pickup-to-drop-off takes longer on weekdays
+---------------------------------------------
+Hypothesis. Weekday pickup-to-drop-off time is longer than weekend
+pickup-to-drop-off time within the same restaurant.
+
+Rationale. A recurring weekday gap would help FoodHub decide when to
+investigate courier routing, staffing, and delivery estimates.
+
+Test and feasibility. The CSV supports an association. Compare median and
+90th-percentile delivery_time by day type. Estimate the weekday difference
+using restaurant fixed effects for restaurants represented in both groups.
+Repeat for the 13 restaurants with at least 10 orders in both groups as a
+sensitivity check. Compare food_preparation_time separately to see whether
+the gap also appears before pickup. Distances, traffic, courier assignments,
+and order times would help explain any observed difference.
+
+4. Longer fulfillment is associated with fewer 5-star ratings
+-------------------------------------------------------------
+Hypothesis. Among rated orders, longer confirmation-to-drop-off times are
+associated with a lower probability of a 5-star rating.
+
+Rationale. If slower orders receive fewer top ratings, FoodHub can use the
+timing fields to identify which stage warrants further investigation.
+
+Test and feasibility. The CSV supports this test for the 1,162 rated
+orders. Model the probability of a 5-star rating per additional 10 minutes,
+accounting for day type, order cost, and restaurant where there are enough
+ratings. Report the change in probability in percentage points. In a
+follow-up model, replace total time with the two stages to examine their
+separate associations. Use customer-clustered uncertainty estimates.
+The result applies to customers who submitted ratings. Missing ratings and
+unmeasured factors such as order accuracy limit broader conclusions.
+
+5. Longer fulfillment is associated with lower rating participation
+------------------------------------------------------------------
+Hypothesis. Orders with longer confirmation-to-drop-off times are less
+likely to have a submitted rating.
+
+Rationale. If response rates vary with fulfillment time, ratings alone
+could give FoodHub an incomplete picture of the experience on slower orders.
+
+Test and feasibility. The CSV is sufficient for this association because
+all 1,898 orders can be classified as rated or unrated. Compare rating
+submission rates across fulfillment-time quartiles, then estimate the
+association with time accounting for day type, order cost, and restaurant
+where there is enough data. Use customer-clustered uncertainty estimates.
+A timing difference in response rates would flag possible selection bias.
+The ratings that absent respondents would have given remain unknown.
+
+6. High-volume restaurants receive more orders per day on weekends
+-----------------------------------------------------------------
+Hypothesis. Among the top 10 restaurants by observed order count, the
+average number of orders per open day is higher on weekends.
+
+Rationale. A per-open-day comparison could guide partner staffing and
+FoodHub's weekend capacity plans.
+
+Test and feasibility. The CSV is insufficient. The weekday and weekend
+labels support comparing shares of recorded orders. Calculating a rate
+requires a verified observation window, order dates, complete order
+coverage, and a calendar of each restaurant's open days, including open
+days with zero orders. With those fields, compare weekend and weekday
+rates within each restaurant and report variation across weeks.
+
+7. Faster fulfillment increases the chance of a repeat order
+------------------------------------------------------------
+Hypothesis. Shorter confirmation-to-drop-off times increase the chance
+that a customer places another FoodHub order within 30 days.
+
+Rationale. A retention benefit would help FoodHub decide how much to invest
+in speeding up fulfillment.
+
+Test and feasibility. The CSV is insufficient. customer_id identifies
+customers with multiple orders in the extract. Measuring 30-day repeat
+ordering requires timestamps to establish order sequence and at least
+30 days of observable follow-up after each eligible initial order. Use a
+separate pilot with random assignment of a service change if FoodHub needs
+to estimate the causal effect of that change on repeat ordering.
+
+Analysis order
+--------------
+Start with restaurant concentration and cuisine mix to address the demand
+objective. Then compare fulfillment times and examine rating submission
+before interpreting the scores. Report denominators and effect sizes
+alongside uncertainty for comparisons meant to generalize beyond the
+extract. Keep sparse restaurant results descriptive and use dated coverage
+data before interpreting patterns as ongoing demand.
